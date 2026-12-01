@@ -1,0 +1,47 @@
+# OS 文件
+.DS_Store
+Thumbs.db
+
+# 备份/压缩
+*.backup
+*.bak
+*.tar.gz
+*.zip
+
+# 日志
+*.log
+logs/
+
+# 配置自动备份文件
+openclaw.json.bak*
+openclaw.json.last-good
+
+# 大体积/可自动重建的插件运行时
+plugin-runtime-deps/
+
+# 临时/运行时状态（不需要备份）
+canvas/
+tasks/
+devices/
+identity/
+update-check.json
+credentials/
+
+# 工作区由单独仓库备份，此处忽略
+workspace*/
+
+# 会话历史与运行时状态（可选备份，此处忽略）
+agents/*/sessions/*.jsonl
+agents/*/sessions/*.jsonl.lock
+agents/*/sessions/*.jsonl.reset.*
+agents/*/sessions/sessions.json
+agents/*/sessions/*.trajectory*.jsonl
+agents/*/sessions/*.trajectory-path.json
+agents/*/agent/models.json
+
+# 渠道临时状态
+feishu/dedup/*.json
+openclaw-weixin/accounts/*.sync.json
+
+# 其他锁文件
+/.clawhub/lock.json

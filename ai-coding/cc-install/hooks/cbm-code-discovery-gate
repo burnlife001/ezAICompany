@@ -1,0 +1,69 @@
+#!/bin/bash
+INPUT=$(cat)
+TOOL=$(echo "$INPUT" | jq -r '.tool_name // empty' 2>/dev/null)
+
+# Resolve candidate path from tool input fields:
+#   file_path  — Read/Write/Edit
+#   path       — Grep/Glob
+FILE=$(echo "$INPUT" | jq -r '.tool_input.file_path // .tool_input.path // empty' 2>/dev/null)
+
+if [ -n "$FILE" ]; then
+    BASENAME=$(basename "$FILE" 2>/dev/null)
+    EXT="${BASENAME##*.}"
+else
+    EXT=""
+fi
+
+# For Glob, prefer extension from pattern ("**/*.py" → "py") over path,
+# since path is often a directory (no useful extension).
+if [ "$TOOL" = "Glob" ]; then
+    PAT_EXT=$(echo "$INPUT" | jq -r '.tool_input.pattern // empty' 2>/dev/null | grep -oE '\*\.([a-z]+)$' | sed 's/*\.//')
+    [ -n "$PAT_EXT" ] && EXT="$PAT_EXT"
+fi
+
+block() {
+    echo 'BLOCKED: Grep/Glob/Read in code files — use codebase-memory MCP (explore/search_graph/trace_path)' >&2
+    exit 2
+}
+
+case "$TOOL" in
+    Grep|Glob)
+        # All programming/code file types supported by codegraph index.
+        # Sorted alphabetically for easy maintenance. Data/config/doc formats
+        # (json, yaml, toml, md, csv, ini, xml, diff, env, etc.) are intentionally
+        # excluded — Grep/Glob is fine for searching those.
+        case "${EXT,,}" in
+            adb|ads|agda|astro|awk|\
+            bash|bb|bbappend|bbclass|bicep|\
+            c|cc|ccm|cpp|cppm|cxx|cairo|cbl|cob|capnp|cfc|cfm|cjs|cl|clj|cljc|cljs|cmake|cr|cs|css|cu|cuh|\
+            d|dart|dockerfile|dpr|dts|dtsi|\
+            el|elm|erl|ex|exs|\
+            f03|f08|f90|f95|fc|fish|fnl|frag|fs|fsi|fsx|fx|\
+            gd|gleam|glsl|gn|gni|go|gotmpl|gradle|graphql|groovy|\
+            h|ha|hcl|hh|hlsl|hlsli|hs|hpp|html|htm|hxx|\
+            inc|ispc|\
+            j2|jinja|jinja2|janet|java|jl|js|jsx|\
+            kt|kts|\
+            ld|lds|lean|liquid|lisp|lpr|ll|luau|lua|\
+            m|mag|magma|matlab|mk|ml|mli|mlx|move|\
+            nasm|ncl|nix|nut|\
+            odin|overlay|\
+            pas|php|pkl|pl|pm|pony|pp|prc|prisma|proto|ps1|psd1|psm1|purs|py|pyi|pyx|\
+            qml|\
+            r|rb|rake|re|res|resi|rkt|rs|\
+            s|S|sc|scala|scm|sh|slang|smali|smithy|sol|soql|sosl|sql|ss|star|sv|svelte|sw|swift|\
+            tcl|td|templ|tf|thrift|tl|tla|tmpl|tpl|trigger|ts|tsx|typ|\
+            v|vert|vhd|vhdl|vim|vimrc|vue|\
+            wgsl|wit|wl|wls|\
+            zig|zsh)
+                block
+                ;;
+            *)
+                exit 0
+                ;;
+        esac
+        ;;
+    *)
+        exit 0
+        ;;
+esac

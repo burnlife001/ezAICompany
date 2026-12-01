@@ -1,0 +1,3 @@
+- 双击explore_startup.ps1打开启动目录
+- 复制快捷方式到启动目录
+- 注意："startup_manager/startup-sequence.vbs"打开方式为ms-vbs-host

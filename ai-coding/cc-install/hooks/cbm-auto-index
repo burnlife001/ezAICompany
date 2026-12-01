@@ -1,0 +1,127 @@
+#!/bin/bash
+# Auto-index hook: ensures codebase-memory (cbm) is indexed for the current project.
+# Runs on SessionStart (timeout: 300s in settings.json).
+# Uses cbm CLI with the default cache dir (~/.cache/codebase-memory-mcp) so the
+# index is visible to both the CLI and the MCP server.
+# Designed for Windows git-bash.
+
+# Resolve cbm path. Prefer the user-local ~/.local/bin (where the setup script
+# places symlinks), then fall back to the legacy ~/.claude/local/bin next to
+# this hook, and finally try PATH.
+resolve_cbm() {
+    local hook_dir c resolved
+    hook_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    local candidates=(
+        "${HOME}/.local/bin/cbm.exe"
+        "$hook_dir/../local/bin/cbm.exe"
+        "cbm"
+    )
+    for c in "${candidates[@]}"; do
+        resolved="$(command -v "$c" 2>/dev/null || true)"
+        if [[ -n "$resolved" ]]; then
+            echo "$resolved"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if ! cbm="$(resolve_cbm)"; then
+    echo "[cbm] ERROR: cbm.exe not found in ~/.local/bin, ~/.claude/local/bin, or PATH" >&2
+    exit 1
+fi
+
+# Read stdin JSON and extract workdir
+STDIN_JSON=$(cat)
+WORKDIR=""
+if command -v jq &>/dev/null; then
+    WORKDIR=$(echo "$STDIN_JSON" | jq -r '.workdir // empty' 2>/dev/null)
+fi
+[ -z "$WORKDIR" ] && WORKDIR=$(pwd)
+
+# Skip Desktop directory: users often open loose files on ~/Desktop; indexing it is noisy.
+DESKTOP_PATH=""
+if [ -d "$HOME/Desktop" ]; then
+    DESKTOP_PATH=$(cd "$HOME/Desktop" && pwd)
+fi
+WORKDIR_NORMALIZED=""
+if [ -d "$WORKDIR" ]; then
+    WORKDIR_NORMALIZED=$(cd "$WORKDIR" && pwd)
+fi
+[ -z "$WORKDIR_NORMALIZED" ] && WORKDIR_NORMALIZED="$WORKDIR"
+if [ -n "$DESKTOP_PATH" ] && [ "$WORKDIR_NORMALIZED" = "$DESKTOP_PATH" ]; then
+    echo "[cbm] SKIP: Desktop directory not indexed ($WORKDIR)" >&2
+    exit 0
+fi
+
+# Convert git-bash Unix-style paths (/e/...) to Windows paths (E:/...)
+# cbm.exe is a native Windows binary and requires Windows-style paths
+if [[ "$WORKDIR" =~ ^/([a-z])/ ]]; then
+    DRIVE_LETTER="${BASH_REMATCH[1]}"
+    WORKDIR="${DRIVE_LETTER^^}:${WORKDIR:2}"
+fi
+
+# Generate project slug matching cbm normalization:
+#   - replace path separators and colon with '-'
+#   - collapse consecutive '-' to a single '-'
+#   - trim leading/trailing '-'
+PROJECT_SLUG=$(echo "$WORKDIR" | sed 's|[\/:]|-|g; s/-\+/-/g; s|^-\+||; s|-\+$||')
+
+# Skip if no code files
+CODE_FILES=$(find "$WORKDIR" -maxdepth 5 -type f \( \
+    -name "*.c" -o -name "*.h" -o -name "*.cpp" -o -name "*.hpp" \
+    -o -name "*.py" -o -name "*.js" -o -name "*.ts" -o -name "*.tsx" -o -name "*.jsx" \
+    -o -name "*.go" -o -name "*.rs" -o -name "*.java" -o -name "*.kt" \
+    -o -name "*.swift" -o -name "*.cs" -o -name "*.rb" -o -name "*.php" \
+    \) 2>/dev/null | wc -l)
+
+if [ "$CODE_FILES" -eq 0 ]; then
+    echo "[cbm] SKIP: no code files in $WORKDIR" >&2
+    exit 0
+fi
+
+# Check current index status
+STATUS=$("$cbm" cli index_status "{\"project\":\"$PROJECT_SLUG\"}" 2>&1)
+STORED_SHA=$(echo "$STATUS" | grep -o '"head_sha":"[^"]*"' | head -1 | cut -d'"' -f4)
+
+# Check git state of the working directory
+CURRENT_SHA=""
+DIRTY=""
+if command -v git &>/dev/null && git -C "$WORKDIR" rev-parse --git-dir &>/dev/null; then
+    CURRENT_SHA=$(git -C "$WORKDIR" rev-parse HEAD 2>/dev/null || true)
+    # Exclude the cbm artifact directory from dirty check
+    DIRTY=$(git -C "$WORKDIR" status --porcelain -- . ':!.codebase-memory' ':!.codebase-memory/*' 2>/dev/null | head -1 || true)
+fi
+
+# Fast path: index is ready and up-to-date
+if echo "$STATUS" | grep -q '"status":"ready"' && \
+   [ -n "$CURRENT_SHA" ] && \
+   [ "$STORED_SHA" = "$CURRENT_SHA" ] && \
+   [ -z "$DIRTY" ]; then
+    echo "[cbm] OK: $PROJECT_SLUG up-to-date (HEAD $CURRENT_SHA)" >&2
+    exit 0
+fi
+
+# Slow path: index is missing, stale, or dirty — run synchronously
+# (settings.json has timeout:300000 for this hook, enough for any project)
+if ! echo "$STATUS" | grep -q '"status":"ready"'; then
+    echo "[cbm] Status not ready (first-time index); indexing $WORKDIR ..." >&2
+elif [ "$STORED_SHA" != "$CURRENT_SHA" ]; then
+    echo "[cbm] HEAD changed ($STORED_SHA -> $CURRENT_SHA); re-indexing $WORKDIR ..." >&2
+else
+    echo "[cbm] Working tree has uncommitted changes; re-indexing $WORKDIR ..." >&2
+fi
+
+OUTPUT=$("$cbm" cli index_repository "{\"repo_path\":\"$WORKDIR\",\"mode\":\"full\"}" 2>&1)
+EXIT_CODE=$?
+
+if [ $EXIT_CODE -ne 0 ]; then
+    echo "[cbm] ERROR: indexing failed with exit code $EXIT_CODE" >&2
+    echo "$OUTPUT" >&2
+    exit 1
+fi
+
+# Show final JSON result (filter out cbm log lines)
+echo "$OUTPUT" | grep '^{' | tail -1 >&2
+echo "[cbm] Done" >&2
+exit 0

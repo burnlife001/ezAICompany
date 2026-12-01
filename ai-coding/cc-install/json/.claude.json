@@ -1,0 +1,43 @@
+{
+  "numStartups": 1,
+  "firstStartTime": "2026-07-14T17:23:12.956Z",
+  "machineID": "6b2fe3a215ce7996848c2c407ceb75702a2b86de1b297765befc7f8ad8c32462",
+  "opusProMigrationComplete": true,
+  "sonnet1m45MigrationComplete": true,
+  "seenNotifications": {},
+  "hasResetAutoModeOptInForDefaultOffer": true,
+  "migrationVersion": 13,
+  "pluginUsage": {
+    "superpowers@claude-plugins-official": {
+      "usageCount": 1,
+      "lastUsedAt": 1784049740717,
+      "lastUsedNumStartups": 0
+    }
+  },
+  "mcpServers": {
+    "codebase-memory-mcp": {
+      "command": "cbm.exe"
+    }
+  },
+  "hasCompletedOnboarding": true,
+  "lastOnboardingVersion": "2.1.207",
+  "projects": {
+    "D:/Downloads": {
+      "allowedTools": [],
+      "mcpContextUris": [],
+      "mcpServers": {},
+      "enabledMcpjsonServers": [],
+      "disabledMcpjsonServers": [],
+      "hasTrustDialogAccepted": true,
+      "projectOnboardingSeenCount": 1,
+      "hasClaudeMdExternalIncludesApproved": false,
+      "hasClaudeMdExternalIncludesWarningShown": false,
+      "lastGracefulShutdown": false,
+      "lastVersionBase": "2.1.207"
+    }
+  },
+  "userID": "f28220bd1abf2435623cf189d7ee3c0301743138731cc011afa2667aa2d45e9f",
+  "lastReleaseNotesSeen": "2.1.207",
+  "officialMarketplaceAutoInstallAttempted": true,
+  "officialMarketplaceAutoInstalled": true
+}

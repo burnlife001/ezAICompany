@@ -1,0 +1,18 @@
+[Desktop Entry]
+Categories=Development;
+Comment[zh_CN]=
+Comment=
+Exec=konsole --hold -e sudo bash /data/__work/__ezAICompany/linux/clean.sh
+GenericName[zh_CN]=
+GenericName=
+Icon=utilities-terminal
+MimeType=
+Name[zh_CN]=垃圾清理
+Name=垃圾清理
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-KDE-SubstituteUID=false
+X-KDE-Username=

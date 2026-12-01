@@ -1,0 +1,6 @@
+[wsl2]
+processors=2
+memory=16000MB
+nestedVirtualization=false
+dnsTunneling=true
+autoProxy=false

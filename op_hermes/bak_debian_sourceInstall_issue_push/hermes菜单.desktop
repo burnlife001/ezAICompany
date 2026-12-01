@@ -1,0 +1,18 @@
+[Desktop Entry]
+Categories=Development;
+Comment[zh_CN]=
+Comment=
+Exec=konsole -e /data/__work/__ezAICompany/ohmy_hermes/hermes_menu.sh
+GenericName[zh_CN]=
+GenericName=
+Icon=utilities-terminal
+MimeType=
+Name[zh_CN]=hermes菜单
+Name=hermes菜单
+Path=
+StartupNotify=true
+Terminal=false
+TerminalOptions=
+Type=Application
+X-KDE-SubstituteUID=false
+X-KDE-Username=

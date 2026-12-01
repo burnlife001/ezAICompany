@@ -1,0 +1,15 @@
+#!/bin/bash
+# SessionStart hook: remind agent to use codebase-memory MCP tools for code discovery.
+cat << 'REMINDER'
+CRITICAL - Code Discovery Protocol:
+1. Use codebase-memory MCP tools (first-class, same tier as Grep/Glob) for ALL code exploration:
+   - explore(query, project)  — PRIMARY: answers most code questions in ONE call
+   - search_graph(project, query)  — symbol search by name
+   - trace_path(function_name, project, direction)  — callers/callees trace
+   - get_code_snippet(qualified_name, project)  — read source for a symbol
+   - get_architecture(project)  — architecture overview
+   - query_graph(project, query)  — Cypher queries (dead code, complex patterns)
+   - detect_changes(project, scope, depth)  — git diff blast radius
+2. Grep/Glob are BLOCKED by hook. Use Bash rg/grep ONLY for text literals, config values, error messages.
+3. New repo → call: index_repository(repo_path="...")
+REMINDER
